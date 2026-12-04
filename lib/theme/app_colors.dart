@@ -21,4 +21,7 @@ class AppColors {
 
   /// Bordure basse des champs au repos.
   static const Color border = Color(0xFFC5CFC9);
+
+  /// Messages d'erreur.
+  static const Color danger = Color(0xFFB3261E);
 }

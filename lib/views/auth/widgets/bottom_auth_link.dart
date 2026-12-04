@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:essivivi/theme/app_colors.dart';
 
-/// Lien de bas d'écran : « Don't have an account? Signup ».
+/// Lien de bas d'écran : question + action (« Pas de compte ? Inscription »).
 class BottomAuthLink extends StatelessWidget {
   const BottomAuthLink({
     super.key,
