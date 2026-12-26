@@ -1,16 +1,80 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/agent_api.dart';
+import '../../../data/api_exception.dart';
 import '../../../state/auth_controller.dart';
 import '../../../theme/app_colors.dart';
 import '../../common/logout_confirm.dart';
 
-/// Accueil du livreur.
-class Accueil extends StatelessWidget {
+class Accueil extends StatefulWidget {
   const Accueil({super.key});
+
+  @override
+  State<Accueil> createState() => _AccueilState();
+}
+
+class _AccueilState extends State<Accueil> {
+  final AgentApi _api = AgentApi();
+  AgentStats? _stats;
+  String _availability = 'hors_service';
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final token = await AuthController.instance.validAccessToken();
+      if (token == null) throw const ApiException('Session expirée.');
+      final results = await Future.wait([
+        _api.myStats(token: token),
+        _api.myServiceStatus(token: token),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _stats = results[0] as AgentStats;
+        _availability = results[1] as String;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Impossible de charger les données.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _toggleStatus(bool value) async {
+    final next = value ? 'en_service' : 'hors_service';
+    setState(() => _availability = next);
+    try {
+      final token = await AuthController.instance.validAccessToken();
+      if (token == null) return;
+      await _api.setServiceStatus(token: token, availability: next);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _availability = value ? 'hors_service' : 'en_service');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossible de mettre à jour le statut.')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final user = AuthController.instance.user;
+    final isOn = _availability == 'en_service';
 
     return Scaffold(
       appBar: AppBar(
@@ -26,7 +90,94 @@ class Accueil extends StatelessWidget {
           ),
         ],
       ),
-      body: const Center(child: Text('Accueil')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(color: AppColors.green))
+          : RefreshIndicator(
+              color: AppColors.green,
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
+                    ),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Statut de service',
+                                  style: TextStyle(fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 4),
+                              Text(isOn ? 'En service' : 'Hors service',
+                                  style: TextStyle(
+                                    color: isOn ? AppColors.green : AppColors.textMuted,
+                                  )),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: isOn,
+                          activeThumbColor: AppColors.green,
+                          onChanged: _toggleStatus,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(child: _StatCard(label: 'Livraisons', value: '${_stats?.deliveriesCount ?? 0}')),
+                      const SizedBox(width: 12),
+                      Expanded(child: _StatCard(label: 'Encaissé', value: '${(_stats?.amountCollected ?? 0).toStringAsFixed(0)} F')),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _StatCard(
+                    label: 'Impayés',
+                    value: '${(_stats?.unpaidAmount ?? 0).toStringAsFixed(0)} FCFA',
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+          const SizedBox(height: 8),
+          Text(value,
+              style: const TextStyle(
+                  fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.green)),
+        ],
+      ),
     );
   }
 }

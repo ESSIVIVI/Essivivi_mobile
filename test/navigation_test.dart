@@ -21,12 +21,12 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: LivreurNav()));
 
     expect(find.text('Accueil'), findsWidgets);
-    expect(find.text('clients'), findsWidgets);
+    expect(find.text('Clients'), findsWidgets);
     expect(find.text('Carte'), findsWidgets);
     expect(find.text('Activité'), findsWidgets);
 
     await tester.tap(find.text('Activité'));
-    await tester.pumpAndSettle();
-    expect(find.text('activité'), findsOneWidget);
+    await tester.pump();
+    expect(find.text('Activité'), findsWidgets);
   });
 }

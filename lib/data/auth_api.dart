@@ -113,6 +113,22 @@ class AuthApi {
     return AuthUser.fromJson(json);
   }
 
+  Future<void> changePassword({
+    required String accessToken,
+    required String oldPassword,
+    required String newPassword,
+  }) async {
+    await _client.post(
+      '/auth/password/change',
+      token: accessToken,
+      body: {
+        'old_password': oldPassword,
+        'new_password': newPassword,
+        'confirm_password': newPassword,
+      },
+    );
+  }
+
   AuthSession _sessionFromJson(Map<String, dynamic> json) {
     final access = json['access'];
     final refresh = json['refresh'];

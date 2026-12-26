@@ -89,7 +89,7 @@ class _LivreurNavState extends State<LivreurNav> {
             ),
             BottomNavigationBarItem(
               icon: Icon(RemixIcons.group_line),
-              label: "clients",
+              label: "Clients",
             ),
             BottomNavigationBarItem(icon: SizedBox.shrink(), label: ""),
             BottomNavigationBarItem(
