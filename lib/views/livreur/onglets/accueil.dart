@@ -20,6 +20,9 @@ class _AccueilState extends State<Accueil> {
   bool _loading = true;
   String? _error;
 
+  static const String _onDuty = 'dispo';
+  static const String _offDuty = 'hors_service';
+
   @override
   void initState() {
     super.initState();
@@ -34,9 +37,10 @@ class _AccueilState extends State<Accueil> {
     try {
       final token = await AuthController.instance.validAccessToken();
       if (token == null) throw const ApiException('Session expirée.');
+      final userId = AuthController.instance.user?.id ?? 0;
       final results = await Future.wait([
         _api.myStats(token: token),
-        _api.myServiceStatus(token: token),
+        _api.myServiceStatus(token: token, userId: userId),
       ]);
       if (!mounted) return;
       setState(() {
@@ -55,15 +59,16 @@ class _AccueilState extends State<Accueil> {
   }
 
   Future<void> _toggleStatus(bool value) async {
-    final next = value ? 'en_service' : 'hors_service';
+    final next = value ? _onDuty : _offDuty;
     setState(() => _availability = next);
     try {
       final token = await AuthController.instance.validAccessToken();
       if (token == null) return;
-      await _api.setServiceStatus(token: token, availability: next);
+      final saved = await _api.setServiceStatus(token: token, availability: next);
+      if (mounted) setState(() => _availability = saved);
     } catch (_) {
       if (mounted) {
-        setState(() => _availability = value ? 'hors_service' : 'en_service');
+        setState(() => _availability = value ? _offDuty : _onDuty);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Impossible de mettre à jour le statut.')),
         );
@@ -74,7 +79,7 @@ class _AccueilState extends State<Accueil> {
   @override
   Widget build(BuildContext context) {
     final user = AuthController.instance.user;
-    final isOn = _availability == 'en_service';
+    final isOn = _availability == _onDuty;
 
     return Scaffold(
       appBar: AppBar(
@@ -139,14 +144,24 @@ class _AccueilState extends State<Accueil> {
                     children: [
                       Expanded(child: _StatCard(label: 'Livraisons', value: '${_stats?.deliveriesCount ?? 0}')),
                       const SizedBox(width: 12),
-                      Expanded(child: _StatCard(label: 'Encaissé', value: '${(_stats?.amountCollected ?? 0).toStringAsFixed(0)} F')),
+                      Expanded(child: _StatCard(label: 'Livrées', value: '${_stats?.delivered ?? 0}')),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  _StatCard(
-                    label: 'Impayés',
-                    value: '${(_stats?.unpaidAmount ?? 0).toStringAsFixed(0)} FCFA',
+                  Row(
+                    children: [
+                      Expanded(child: _StatCard(label: 'En cours', value: '${_stats?.inProgress ?? 0}')),
+                      const SizedBox(width: 12),
+                      Expanded(child: _StatCard(label: 'Ventes livrées', value: '${(_stats?.amountCollected ?? 0).toStringAsFixed(0)} F')),
+                    ],
                   ),
+                  if (_stats != null && _stats!.payoutAmount > 0) ...[
+                    const SizedBox(height: 12),
+                    _StatCard(
+                      label: 'Rémunération (${_stats!.payoutStatus})',
+                      value: '${_stats!.payoutAmount.toStringAsFixed(0)} FCFA',
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -35,9 +35,11 @@ class _BoissonState extends State<Boisson> {
   }
 
   Future<void> _deliver(Order order) async {
-    final codeCtrl = TextEditingController();
-    final latCtrl = TextEditingController(text: '6.131944');
-    final lngCtrl = TextEditingController(text: '1.222778');
+    final codeCtrl = TextEditingController(text: order.deliveryCode ?? '');
+    final latCtrl = TextEditingController(
+        text: (order.latitude ?? 6.131944).toStringAsFixed(6));
+    final lngCtrl = TextEditingController(
+        text: (order.longitude ?? 1.222778).toStringAsFixed(6));
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

@@ -122,7 +122,7 @@ class AuthApi {
       '/auth/password/change',
       token: accessToken,
       body: {
-        'old_password': oldPassword,
+        'current_password': oldPassword,
         'new_password': newPassword,
         'confirm_password': newPassword,
       },

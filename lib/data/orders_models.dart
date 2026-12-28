@@ -37,6 +37,8 @@ class Order {
     required this.items,
     this.deliveryAddress = '',
     this.deliveryCode,
+    this.latitude,
+    this.longitude,
     this.createdAt,
   });
 
@@ -51,6 +53,8 @@ class Order {
   final List<OrderItem> items;
   final String deliveryAddress;
   final String? deliveryCode;
+  final double? latitude;
+  final double? longitude;
   final DateTime? createdAt;
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -70,6 +74,8 @@ class Order {
       items: items,
       deliveryAddress: (json['delivery_address'] as String?) ?? '',
       deliveryCode: json['delivery_code'] as String?,
+      latitude: json['latitude'] == null ? null : _toDouble(json['latitude']),
+      longitude: json['longitude'] == null ? null : _toDouble(json['longitude']),
       createdAt: DateTime.tryParse((json['created_at'] as String?) ?? ''),
     );
   }

@@ -50,9 +50,12 @@ class _ActiviteState extends State<Activite> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              _row('Livraisons effectuées', '${s.deliveriesCount}'),
-              _row('Montant encaissé', '${s.amountCollected.toStringAsFixed(0)} FCFA'),
-              _row('Montant impayé', '${s.unpaidAmount.toStringAsFixed(0)} FCFA'),
+              _row('Total livraisons du mois', '${s.deliveriesCount}'),
+              _row('Livrées', '${s.delivered}'),
+              _row('En cours', '${s.inProgress}'),
+              _row('Montant des ventes livrées', '${s.amountCollected.toStringAsFixed(0)} FCFA'),
+              if (s.payoutAmount > 0)
+                _row('Rémunération (${s.payoutStatus})', '${s.payoutAmount.toStringAsFixed(0)} FCFA'),
             ],
           );
         },
